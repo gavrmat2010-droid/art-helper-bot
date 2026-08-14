@@ -9,6 +9,9 @@ import sqlite3
 from datetime import datetime, timedelta
 import random
 import string
+import os
+from threading import Thread
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
 # ===== НАСТРОЙКИ =====
 BOT_TOKEN = "8793895907:AAFklf-iIJf0u9K-YWq9kWpyJM13R2A4Cps"
@@ -284,6 +287,23 @@ def stats(message):
 
 # ===== ЗАПУСК БОТА =====
 
+# Простой HTTP сервер для Render.com
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header('Content-type', 'text/plain')
+        self.end_headers()
+        self.wfile.write(b'Bot is running!')
+
+    def log_message(self, format, *args):
+        pass  # Отключаем логи HTTP
+
+def run_web_server():
+    port = int(os.environ.get('PORT', 10000))
+    server = HTTPServer(('0.0.0.0', port), HealthCheckHandler)
+    print(f"Web server running on port {port}")
+    server.serve_forever()
+
 if __name__ == '__main__':
     # Устанавливаем UTF-8 для Windows
     import sys
@@ -298,6 +318,10 @@ if __name__ == '__main__':
     print(f"Bot: @Art_Helper_Amazing_Bot")
     print("=" * 50)
     print("Bot rabotaet... (Ctrl+C dlya ostanovki)")
+
+    # Запускаем веб-сервер в отдельном потоке (для Render.com)
+    web_thread = Thread(target=run_web_server, daemon=True)
+    web_thread.start()
 
     try:
         bot.infinity_polling()
